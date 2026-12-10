@@ -1,0 +1,55 @@
+name: preview-and-audit
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "optional comma separated frame numbers (default: 3 stills per shot)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths-ignore: ["README.md"]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick ffmpeg fonts-noto-core
+      - run: npm install --no-audit --no-fund
+      - name: Align script to the real narration audio
+        run: node scripts/align.mjs && node -e "console.log(require('fs').statSync('src/data/timing.json').size,'bytes timing')"
+      - name: Type check (informational)
+        run: npx tsc --noEmit | head -60 || true
+        continue-on-error: true
+      - name: Planner check (every shot compiled against the audio cues)
+        run: mkdir -p out && npx tsx scripts/check.ts | tee out/check.txt
+      - name: Review stills
+        run: npx tsx scripts/stills.ts out/stills "${{ github.event.inputs.frames }}"
+      - name: Contact sheets
+        run: |
+          cd out/stills
+          ls *.jpg | sort > list.txt
+          split -l 6 -d list.txt part_
+          for p in part_*; do montage $(cat $p) -tile 3x2 -geometry 640x360+3+3 -background '#111' sheet_$p.jpg; done
+          rm -f part_* list.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: audit, path: "out/check.txt\nout/stills/sheet_*.jpg" }
+      - uses: actions/upload-artifact@v4
+        with: { name: stills-full, path: out/stills/*.jpg }
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: node scripts/align.mjs && mkdir -p out && pip install faster-whisper
+      - run: python scripts/transcribe.py
+      - uses: actions/upload-artifact@v4
+        with: { name: transcript, path: "out/transcript*" }

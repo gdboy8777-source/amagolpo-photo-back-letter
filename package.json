@@ -1,0 +1,29 @@
+{
+  "name": "amagolpo-photo-video",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "align": "node scripts/align.mjs",
+    "check": "tsx scripts/check.ts",
+    "stills": "tsx scripts/stills.ts",
+    "mix": "tsx scripts/mix.ts",
+    "render": "remotion render src/index.ts Video out/video.mp4"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/google-fonts": "4.0.549",
+    "@remotion/noise": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "@types/node": "22.19.17",
+    "tsx": "^4.20.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,72 @@
+name: render-video
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "number of parallel render jobs"
+        default: "16"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      total: ${{ steps.m.outputs.total }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund && node scripts/align.mjs
+      - id: m
+        run: |
+          TOTAL=$(npx tsx -e "import {TOTAL_FRAMES} from './src/story/shots'; console.log(TOTAL_FRAMES)")
+          PARTS=${{ github.event.inputs.parts || 16 }}
+          node -e "const t=$TOTAL,p=$PARTS,s=Math.ceil(t/p);const m=[];for(let i=0;i<p;i++){const a=i*s,b=Math.min(t-1,a+s-1);if(a<=b)m.push({i,a,b})}console.log('matrix='+JSON.stringify({include:m}))" >> $GITHUB_OUTPUT
+          echo "total=$TOTAL" >> $GITHUB_OUTPUT
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core
+      - run: npm install --no-audit --no-fund && node scripts/align.mjs
+      - run: npx remotion browser ensure
+      - name: Render part ${{ matrix.i }} (frames ${{ matrix.a }}-${{ matrix.b }})
+        run: npx remotion render src/index.ts Video out/part-${{ matrix.i }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --concurrency=4 --muted --log=info
+      - uses: actions/upload-artifact@v4
+        with: { name: part-${{ matrix.i }}, path: out/part-${{ matrix.i }}.mp4, retention-days: 3 }
+  assemble:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm install --no-audit --no-fund && node scripts/align.mjs
+      - uses: actions/download-artifact@v4
+        with: { path: parts, pattern: part-*, merge-multiple: true }
+      - name: Mix soundtrack (narration + quiet music + subtle SFX)
+        run: npx tsx scripts/mix.ts
+      - name: Concatenate + mux
+        run: |
+          ls parts | sort -V | sed 's#^#file parts/#' > list.txt
+          ffmpeg -y -f concat -safe 0 -i list.txt -c copy out/silent.mp4
+          ffmpeg -y -i out/silent.mp4 -i out/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest out/Amagolpo_photo_back_letter.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of default=nw=1 out/Amagolpo_photo_back_letter.mp4 | tee out/verify.txt
+          echo "expected frames: ${{ needs.plan.outputs.total }}" | tee -a out/verify.txt
+          ffmpeg -v error -i out/Amagolpo_photo_back_letter.mp4 -vf "select='eq(n,300)+eq(n,4500)+eq(n,10500)',scale=640:-1" -vsync vfr out/verify_%d.jpg || true
+          ffmpeg -v error -i out/Amagolpo_photo_back_letter.mp4 -af volumedetect -f null - 2>&1 | tee -a out/verify.txt || true
+      - uses: actions/upload-artifact@v4
+        with: { name: final-video, path: "out/Amagolpo_photo_back_letter.mp4\nout/verify*\nout/mix.wav", retention-days: 30 }
+      - name: Publish release
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest out/Amagolpo_photo_back_letter.mp4 --title "Final video" --notes "Rendered on GitHub Actions. Audio: real narration + low music + subtle SFX."
