@@ -35,7 +35,7 @@ export function makeRoom(id: string, opts: { night?: boolean; frameAt?: number; 
     const settle = opts.frameAt !== undefined ? Math.max(0, 1 - (f - opts.frameAt) / 14) : 0;
     return (
       <g>
-        <Wall x={-300} y={150} w={2600} h={690} base={night ? "#c9b48f" : "#eadcbc"} line="#8a6a48" seed="rm" patch="#a8845a" plinth={night ? "#7f6a52" : "#9a7e5a"} plinthH={64} />
+        <Wall x={-300} y={-300} w={2600} h={1140} base={night ? "#c9b48f" : "#eadcbc"} line="#8a6a48" seed="rm" patch="#a8845a" plinth={night ? "#7f6a52" : "#9a7e5a"} plinthH={64} />
         {/* kitchen doorway (left): smoke-darkened interior with a clay stove */}
         <g>
           <rect x={90} y={330} width={250} height={470} fill="#2c2420" stroke={INK} strokeWidth={6} />
@@ -59,9 +59,9 @@ export function makeRoom(id: string, opts: { night?: boolean; frameAt?: number; 
           <Frame x={1170} y={410} w={90} h={70} kind="single" tint="#e8c08c" />
         </g>
         {showFrame && (
-          <g transform={`rotate(${settle * -9},1560,330)`}>
-            <line x1={1560} y1={290} x2={1520} y2={344} stroke={INK} strokeWidth={2.5} /><line x1={1560} y1={290} x2={1600} y2={344} stroke={INK} strokeWidth={2.5} />
-            <Frame x={1490} y={330} w={140} h={110} kind="pair" tint="#d9a56c" />
+          <g transform={`rotate(${settle * -9},1560,436)`}>
+            <line x1={1560} y1={396} x2={1520} y2={450} stroke={INK} strokeWidth={2.5} /><line x1={1560} y1={396} x2={1600} y2={450} stroke={INK} strokeWidth={2.5} />
+            <Frame x={1490} y={436} w={140} h={110} kind="pair" tint="#d9a56c" />
           </g>
         )}
         {/* wooden shelf with a few steel plates */}
@@ -145,11 +145,11 @@ export function makeRoom(id: string, opts: { night?: boolean; frameAt?: number; 
     bounds: { x0: 0, x1: 1920 },
     spots: roomSpots,
     blocked: [{ x: 470, y: 790, w: 380, h: 80 }, { x: 1390, y: 760, w: 180, h: 104 }],
-    points: { door: { x: 1775, y: 600 }, window: { x: 715, y: 400 }, wall: { x: 1560, y: 400 }, kitchen: { x: 220, y: 600 }, sky: { x: 900, y: 200 }, lamp: { x: 960, y: 250 } },
+    points: { door: { x: 1775, y: 600 }, window: { x: 715, y: 400 }, wall: { x: 1560, y: 548 }, kitchen: { x: 220, y: 600 }, sky: { x: 900, y: 200 }, lamp: { x: 960, y: 250 } },
     entrances: { left: { x: -140, y: 960 }, right: { x: 2060, y: 960 }, door: { x: 1775, y: 830 }, kitchen: { x: 215, y: 840 } },
     Back,
     layers,
-    grade: night ? { warm: "rgba(255,200,110,0.18)", dark: 0.5 } : { warm: "rgba(255,236,170,0.10)", dark: 0.2 },
+    grade: night ? { warm: "rgba(255,200,110,0.18)", dark: 0.4 } : { warm: "rgba(255,236,170,0.10)", dark: 0.2 },
   };
 }
 
@@ -159,7 +159,7 @@ export function makeWard(id: string): SceneDef {
     const f = ctx.f;
     return (
       <g>
-        <Wall x={-300} y={100} w={2600} h={740} base="#cfe3cf" line="#5d8a68" seed="wd" patch="#a8c4a8" />
+        <Wall x={-300} y={-300} w={2600} h={1140} base="#cfe3cf" line="#5d8a68" seed="wd" patch="#a8c4a8" />
         <rect x={-300} y={470} width={2600} height={370} fill="#8fb79a" stroke={INK} strokeWidth={5} />
         <path d="M -300,470 H 2300" stroke="#f1ecd6" strokeWidth={8} />
         <Window x={1140} y={220} w={240} h={260} sky="#cfeaf2" bars frame="#e4e2d4" />
@@ -247,7 +247,7 @@ export function makeShop(id: string, kind: "grocery" | "print" = "grocery"): Sce
     const jars = ["#d9503f", "#e3a83b", "#4f8a4a", "#3b6ea5", "#a14f63", "#2f7f7a"];
     return (
       <g>
-        <Wall x={-300} y={120} w={2600} h={730} base={grocery ? "#d7bf94" : "#d9dfc9"} line="#7a6040" seed={id} patch="#a8884e" plinth={grocery ? "#8a6a48" : "#6f8a82"} plinthH={70} />
+        <Wall x={-300} y={-300} w={2600} h={1150} base={grocery ? "#d7bf94" : "#d9dfc9"} line="#7a6040" seed={id} patch="#a8884e" plinth={grocery ? "#8a6a48" : "#6f8a82"} plinthH={70} />
         <Floor y={850} c0="#a8987c" c1="#8a7b60" id={`${id}-fl`} />
         {grocery ? (
           <g>

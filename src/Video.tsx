@@ -31,7 +31,7 @@ export const Video: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: "#120d1c" }}>
       {shot && tl && !inLetter && (
-        <AbsoluteFill style={shot.memory ? { filter: "sepia(0.32) saturate(1.08) contrast(1.02)" } : undefined}>
+        <AbsoluteFill style={{ opacity: interpolate(f, [shot.f1 - 7, shot.f1], [1, 0], { extrapolateLeft: "clamp" }), ...(shot.memory ? { filter: "sepia(0.32) saturate(1.08) contrast(1.02)" } : {}) }}>
           <EpisodeFrame tl={tl} f={f - shot.f0} handheld={0.55} bubbles={false} boil grain={false} debug={false} />
           {shot.memory && <AbsoluteFill style={{ boxShadow: "inset 0 0 260px 70px rgba(80,40,20,0.35)", pointerEvents: "none" }} />}
         </AbsoluteFill>

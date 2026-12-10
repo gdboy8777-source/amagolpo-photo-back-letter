@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { interpolate, useCurrentFrame } from "remotion";
 import { loadFont } from "@remotion/google-fonts/Atma";
 import { CHUNKS, LETTER } from "./story/shots";
@@ -44,7 +44,10 @@ export const LetterScene: React.FC<{ start: number; end: number }> = ({ start, e
   // which paragraph is being written → scroll so it sits near the centre
   const idx = Math.max(0, lines.findIndex((c) => t < c.e));
   const cur = idx === -1 ? lines.length - 1 : idx;
-  const target = (i: number) => lines.slice(0, Math.max(0, i)).reduce((n, c) => n + Math.ceil([...c.text].length / 33) * 74 + 34, 0);
+  const refs = useRef<(HTMLParagraphElement | null)[]>([]);
+  const [offs, setOffs] = useState<number[]>([]);
+  useLayoutEffect(() => { setOffs(refs.current.map((r) => r?.offsetTop ?? 0)); }, []);
+  const target = (i: number) => (i <= 1 || !offs.length ? 0 : Math.max(0, (offs[i] ?? 0) - 330));
   const scroll = interpolate(t, [lines[cur].s - 0.3, lines[cur].s + 0.7], [target(cur - 1), target(cur)], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const shiftBase = cur === 0 ? 0 : 0;
   const open = interpolate(frame, [start, start + 14], [0, 1], { extrapolateRight: "clamp" });
@@ -60,7 +63,7 @@ export const LetterScene: React.FC<{ start: number; end: number }> = ({ start, e
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 20, textAlign: "center", fontSize: 22, color: "rgba(60,40,70,0.32)", letterSpacing: 6 }}>PHOTO PAPER • 4×6</div>
         <div style={{ position: "absolute", left: 90, right: 80, top: 140 - scroll + shiftBase, fontFamily: HAND, fontWeight: 500, fontSize: 52, lineHeight: "74px", color: "#1d2f6b" }}>
           {lines.map((c) => (
-            <p key={c.id} style={{ margin: "0 0 34px 0", textShadow: "0 0 1px rgba(29,47,107,0.5)" }}>
+            <p key={c.id} ref={(el) => { refs.current[c.id - 110] = el; }} style={{ margin: "0 0 34px 0", textShadow: "0 0 1px rgba(29,47,107,0.5)" }}>
               <Words text={c.text} s={c.id <= 111 ? -10 : c.s} e={c.id <= 111 ? -9 : c.e} t={t} />
             </p>
           ))}
@@ -84,7 +87,7 @@ export const LineStrip: React.FC<{ ids: number[]; f: number }> = ({ ids, f }) =>
   if (!c) return null;
   const o = interpolate(t, [c.s - 0.2, c.s + 0.2, c.e, c.e + 0.4], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <div style={{ position: "absolute", left: 170, right: 170, bottom: 120, opacity: o, transform: `translateY(${(1 - o) * 12}px) rotate(-0.6deg)`, background: "#f6ead0", border: `5px solid ${INK}`, borderRadius: 8, padding: "18px 36px", boxShadow: "8px 10px 0 rgba(20,10,28,0.5)", fontFamily: HAND, fontSize: 46, lineHeight: 1.5, color: "#1d2f6b", textAlign: "center" }}>
+    <div style={{ position: "absolute", left: 170, right: 170, top: 70, opacity: o, transform: `translateY(${(1 - o) * 12}px) rotate(-0.6deg)`, background: "#f6ead0", border: `5px solid ${INK}`, borderRadius: 8, padding: "18px 36px", boxShadow: "8px 10px 0 rgba(20,10,28,0.5)", fontFamily: HAND, fontSize: 46, lineHeight: 1.5, color: "#1d2f6b", textAlign: "center" }}>
       <Words text={c.text} s={c.s} e={c.e} t={t} />
     </div>
   );
