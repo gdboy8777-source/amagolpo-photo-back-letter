@@ -243,8 +243,8 @@ export const EpisodeFrame: React.FC<EpisodeProps & { f: number }> = ({ tl, f, ha
               bottom: 46,
               display: "flex",
               justifyContent: "center",
-              opacity: interpolate(f, [fd.narr.f0, fd.narr.f0 + 10, fd.narr.f1 - 10, fd.narr.f1], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
-              transform: `translateY(${interpolate(f, [fd.narr.f0, fd.narr.f0 + 12], [18, 0], { extrapolateRight: "clamp" })}px)`,
+              opacity: (() => { const n = fd.narr!; const dd = Math.max(1, Math.min(10, Math.floor((n.f1 - n.f0) / 3))); return interpolate(f, [n.f0, n.f0 + dd, Math.max(n.f0 + dd + 1, n.f1 - dd), Math.max(n.f0 + dd + 2, n.f1)], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }); })(),
+              transform: `translateY(${interpolate(f, [fd.narr.f0, fd.narr.f0 + 12], [18, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}px)`,
             }}
           >
             <div style={{ background: "rgba(24,16,30,0.82)", color: "#fff3df", border: "3px solid #e3a83b", borderRadius: 18, padding: "12px 30px", fontSize: 36, fontWeight: 600, lineHeight: 1.45, textAlign: "center", maxWidth: 1500 }}>
